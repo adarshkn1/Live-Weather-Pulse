@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+    <!-- Import Poppins font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="card">
+        <div class="search">
+            <input type="text" placeholder="Enter city name" spellcheck="false">
+            <button><img src="./images/search.png" alt="Search"></button>
+        </div>
+        <div class="status-message" id="successMessage">
+            Weather fetched successfully ✅
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            <span id="errorText">City not found.</span>
+            <span class="close-error" onclick="hideError()">&times;</span>
+        </div>
+        <div class="loader" id="loader"></div>
+        <div class="weather">
+            <img src="images/default.png" alt="Weather Icon" class="weather-icon">
+            <h1 class="temp">--°C</h1>
+            <h2 class="city">City</h2>
+            <div class="details">
+                <div class="col">
+                    <img src="images/humidity.png" alt="Humidity">
+                    <div>
+                        <p class="humidity">--%</p>
+                        <p>Humidity</p>
+                    </div>
+                </div>
+                <div class="col">
+                    <img src="images/wind.png" alt="Wind">
+                    <div>
+                        <p class="wind">-- km/h</p>
+                        <p>Wind Speed</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = "05c8099bfe9b419fad5121300253007";
+        const apiUrl = "http://api.weatherapi.com/v1/current.json?key=" + apiKey + "&aqi=yes&q=";
+
+        const searchBox = document.querySelector(".search input");
+        const searchBtn = document.querySelector(".search button");
+        const weatherIcon = document.querySelector(".weather-icon");
+
+        function showLoader() {
+            document.getElementById("loader").style.display = "block";
+        }
+
+        function hideLoader() {
+            document.getElementById("loader").style.display = "none";
+        }
+
+        function hideError() {
+            document.getElementById("errorMessage").style.display = "none";
+        }
+
+        async function checkWeather(city) {
+            const errorBox = document.getElementById("errorMessage");
+            const successBox = document.getElementById("successMessage");
+            const errorText = document.getElementById("errorText");
+
+            // Hide everything
+            errorBox.style.display = "none";
+            successBox.style.display = "none";
+            document.querySelector(".weather").style.display = "none";
+
+            showLoader();
+
+            try {
+                const response = await fetch(apiUrl + city);
+                if (!response.ok) throw new Error("City not found");
+
+                const data = await response.json();
+
+                document.querySelector(".city").innerHTML = data.location.name;
+                document.querySelector(".temp").innerHTML = Math.round(data.current.temp_c) + "°C";
+                document.querySelector(".humidity").innerHTML = data.current.humidity + "%";
+                document.querySelector(".wind").innerHTML = data.current.wind_kph + " km/h";
+
+                const condition = data.current.condition.text.toLowerCase();
+
+                if (condition.includes("cloud")) {
+                    weatherIcon.src = "images/clouds.png";
+                } else if (condition.includes("sun") || condition.includes("clear")) {
+                    weatherIcon.src = "images/clear.png";
+                } else if (condition.includes("rain")) {
+                    weatherIcon.src = "images/rain.png";
+                } else if (condition.includes("drizzle") || condition.includes("patchy")) {
+                    weatherIcon.src = "images/drizzle.png";
+                } else if (condition.includes("mist") || condition.includes("fog")) {
+                    weatherIcon.src = "images/mist.png";
+                } else if (condition.includes("snow")) {
+                    weatherIcon.src = "images/snow.png";
+                } else {
+                    weatherIcon.src = "images/clouds.png";
+                }
+
+                hideLoader();
+                document.querySelector(".weather").style.display = "block";
+                successBox.style.display = "block";
+
+                // Hide success after 4 seconds
+                setTimeout(() => {
+                    successBox.style.display = "none";
+                }, 4000);
+
+            } catch (error) {
+                hideLoader();
+                errorText.textContent = "City not found. Please try again.";
+                errorBox.style.display = "flex";
+
+                // Auto-hide after 5 seconds
+                setTimeout(() => {
+                    hideError();
+                }, 5000);
+            }
+        }
+
+        searchBtn.addEventListener("click", () => {
+            const city = searchBox.value.trim();
+            if (city) checkWeather(city);
+        });
+
+        // Optional: Press Enter to search
+        searchBox.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                const city = searchBox.value.trim();
+                if (city) checkWeather(city);
+            }
+        });
+    </script>
+</body>
+</html>
